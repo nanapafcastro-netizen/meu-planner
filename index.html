@@ -263,7 +263,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
   var CATS=[['Comida','#7a1f3d'],['Transporte','#c2415c'],['Pessoal','#e48aa3'],['Saúde','#5f8f78'],['Lazer','#f0b5c6'],['Faculdade','#a8506f'],['Contas','#b59aa5'],['Outros','#d9c3cb']];
   var STATUS=['ideia','roteiro pronto','gravado','agendado','postado'];
   var state=blank();
-  var view='inicio', quick=false, gdia=null, mAberta='', mes=hoje().slice(0,7), agMes=hoje().slice(0,7), agSel=hoje(), agView='dia', agForm=false, habOff=0, status='salvo';
+  var view='inicio', quick=false, gdia=null, mAberta='', mes=hoje().slice(0,7), agMes=hoje().slice(0,7), agSel=hoje(), agView='dia', agForm=false, cardForm=false, habOff=0, status='salvo';
 
   function blank(){return {v:2,subjects:[],tasks:[],goals:[],habits:[],events:[],posts:[],income:{},salary:0,extras:[],cards:[],paid:{},expenses:[],gym:{},weekly:3,wish:[]}}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -484,7 +484,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
     var h='<h1>Oi! Hoje é '+DIAS[d.getDay()]+'</h1><p class="sub">'+d.getDate()+' de '+MESES_L[d.getMonth()]+'</p>'+avisoExemplo();
     if(atras.length)h+='<section class="bloco atraso"><h2>Atrasado <small>'+atras.length+'</small></h2>'+lista(atras,'')+'</section>';
     var fv=faturasAVencer();if(fv.length)h+='<section class="bloco atraso"><h2>Faturas para pagar <small>'+fv.length+'</small></h2>'+fv.map(faturaHTML).join('')+'</section>';
-    if(evs.length)h+='<section class="bloco"><h2>Agenda de hoje</h2>'+evs.map(function(e){return '<div class="item"><span class="meta" style="min-width:84px">'+esc(horaTxt(e))+'</span><div class="t">'+esc(e.title)+'</div>'+tagHTML(e)+'</div>'}).join('')+'</section>';
+    if(evs.length)h+='<section class="bloco"><h2>Agenda de hoje</h2>'+evs.map(function(e){return '<div class="item"><span class="meta" style="min-width:64px">'+esc(horaTxt(e))+'</span><div class="t">'+esc(e.title)+'</div>'+tagHTML(e)+'</div>'}).join('')+'</section>';
     h+='<section class="bloco"><h2>Para hoje <small>'+hj.length+'</small></h2>'+lista(hj,'Nada pendente por hoje. Respira 🌷')+'<form class="novo" data-form="hoje"><input class="grande" name="t" placeholder="Adicionar algo para hoje…" autocomplete="off"><select name="a"><option value="faculdade">Faculdade</option><option value="pessoal">Pessoal</option></select><button class="btn">Adicionar</button></form></section>';
     h+='<section class="bloco"><h2>Feito hoje <small>'+feitas.length+'</small></h2>'+lista(feitas,'Ainda nada marcado. Bora começar pelo mais fácil.')+'</section>';
     return h;
@@ -528,13 +528,13 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
     var h='';
     var ad=new Date(agSel+'T00:00:00');
     var es2=evsDia(agSel);
-    var ts2=state.tasks.filter(function(x){return !x.done&&(x.due===agSel||(!x.due&&agSel===hoje()))});
+    var ts2=state.tasks.filter(function(x){return x.due===agSel||(x.done&&x.doneOn===agSel)||(!x.done&&!x.due&&agSel===hoje())});
     h+='<section class="bloco"><h2>'+DIAS[ad.getDay()]+', '+ad.getDate()+' de '+MESES_L[ad.getMonth()]+((es2.length+ts2.length)>=5?' <span class="cheio">dia cheio</span>':'')+'</h2>';
     if(!es2.length&&!ts2.length)h+='<p class="vazio">Dia livre.</p>';
     es2.forEach(function(e){
       var g='';
       var ef=!!(e.feitos&&e.feitos[agSel]);
-      h+='<div class="item'+(ef?' feito':'')+'"><button class="chk" data-act="evfeito" data-id="'+esc(e.id)+'" data-d="'+agSel+'" aria-label="Marcar como feito">'+(ef?'✓':'')+'</button><span class="meta" style="min-width:84px">'+esc(horaTxt(e))+'</span><div class="t">'+esc(e.title)+(recTxt(e)?'<div class="meta">'+esc(recTxt(e))+'</div>':'')+'<div><a class="lnk" href="'+esc(gcalLink(e))+'" target="_blank" rel="noopener noreferrer">Adicionar ao meu Google Agenda ↗</a></div></div>'+tagHTML(e)+xbtn(e.id)+'</div>';
+      h+='<div class="item'+(ef?' feito':'')+'"><button class="chk" data-act="evfeito" data-id="'+esc(e.id)+'" data-d="'+agSel+'" aria-label="Marcar como feito">'+(ef?'✓':'')+'</button><span class="meta" style="min-width:84px">'+esc(horaTxt(e))+'</span><div class="t">'+esc(e.title)+(recTxt(e)?'<div class="meta">'+esc(recTxt(e))+'</div>':'')+(ef?'':'<div><a class="lnk" href="'+esc(gcalLink(e))+'" target="_blank" rel="noopener noreferrer">Adicionar ao meu Google Agenda ↗</a></div>')+'</div>'+tagHTML(e)+xbtn(e.id)+'</div>';
     });
     ts2.forEach(function(x){h+=itemHTML(x)});
     h+='</section>';
@@ -577,8 +577,6 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
         var fv=faturasAVencer();if(fv.length)h+='<section class="bloco atraso"><h2>Faturas para pagar <small>'+fv.length+'</small></h2>'+fv.map(faturaHTML).join('')+'</section>';
       }
       h+=agPainel();
-      var feitas=state.tasks.filter(function(x){return x.done&&(x.doneOn===agSel)});
-      h+='<section class="bloco"><h2>Feito neste dia <small>'+feitas.length+'</small></h2>'+lista(feitas,'Nada marcado como feito ainda.')+'</section>';
       return h;
     }
     h+='<div class="mesnav"><button data-act="agmes" data-n="-1">‹</button><span>'+MESES_L[m]+' de '+y+'</span><button data-act="agmes" data-n="1">›</button></div>';
@@ -742,10 +740,13 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
     return out;
   }
 
+  function cardFormHTML(){return '<form class="novo" data-form="cartao"><input class="grande" name="t" placeholder="Nome do cartão. Ex.: Nubank" autocomplete="off"><label class="meta">vence dia <input type="number" name="v" min="1" max="31" style="width:80px"></label><label class="meta">fecha dia <input type="number" name="f" min="1" max="31" placeholder="opcional" style="width:90px"></label><button class="btn">Adicionar</button></form><p class="meta" style="margin-top:8px">O fechamento define em qual fatura cada compra cai. Se você não souber, o app estima 7 dias antes do vencimento. Não coloque o número do cartão.</p>'}
   function telaFinancas(){
     var ls=lancs(mes),gasto=soma(ls),entrou=entrouMes(mes),sobra=entrou-gasto;
     var credito=soma(ls.filter(function(x){return x.e.pay==='Crédito'}));
     var h='<h1>Finanças</h1><p class="sub">Quanto entra, quanto sai, faturas e para onde vai.</p>'+avisoExemplo();
+    h+='<div class="agtopo"><button class="btn" data-act="cartonovo">'+(cardForm?'Fechar':'+ Adicionar cartão')+'</button></div>';
+    if(cardForm)h+='<section class="bloco"><h2>Novo cartão</h2>'+cardFormHTML()+'</section>';
     h+='<div class="mesnav"><button data-act="mes" data-n="-1">‹</button><span>'+nomeMes()+'</span><button data-act="mes" data-n="1">›</button></div>';
     h+='<div class="grid2"><div class="num"><small>Entrou</small><b>'+brl(entrou)+'</b></div><div class="num"><small>Gastei</small><b>'+brl(gasto)+'</b></div><div class="num'+(sobra<0?' neg':'')+'"><small>'+(sobra<0?'Estourou':'Ainda sobra')+'</small><b>'+brl(Math.abs(sobra))+'</b></div><div class="num"><small>Fatura do crédito</small><b>'+brl(credito)+'</b></div></div>';
 
@@ -800,7 +801,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
 
     /* cartões */
     h+='<section class="bloco"><details><summary>Meus cartões</summary>'+(state.cards.length?state.cards.map(function(c){return '<div class="item"><div class="t"><b>'+esc(c.name)+'</b><div class="meta">vence dia '+c.due+' · fecha dia '+fechaDe(c)+(c.close?'':' (estimado)')+'</div></div>'+xbtn(c.id)+'</div>'}).join(''):'<p class="vazio">Nenhum cartão cadastrado.</p>')+
-      '<form class="novo" data-form="cartao"><input class="grande" name="t" placeholder="Nome do cartão. Ex.: Nubank" autocomplete="off"><label class="meta">vence dia <input type="number" name="v" min="1" max="31" style="width:80px"></label><label class="meta">fecha dia <input type="number" name="f" min="1" max="31" placeholder="opcional" style="width:90px"></label><button class="btn">Adicionar</button></form><p class="meta" style="margin-top:8px">O fechamento define em qual fatura cada compra cai. Se você não souber, o app estima 7 dias antes do vencimento. Não coloque o número do cartão.</p></details></section>';
+      '</details></section>';
     return h;
   }
 
@@ -925,6 +926,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
     else if(a==='del'){remover(id);save();render()}
     else if(a==='agmes'){var p=agMes.split('-'),dd=new Date(+p[0],+p[1]-1+(+b.getAttribute('data-n')),1);agMes=iso(dd).slice(0,7);agSel=(agMes===hoje().slice(0,7))?hoje():agMes+'-01';render()}
     else if(a==='agnovo'){agForm=!agForm;render()}
+    else if(a==='cartonovo'){cardForm=!cardForm;render()}
     else if(a==='agdia'){agSel=b.getAttribute('data-d');agMes=agSel.slice(0,7);agView='dia';render()}
     else if(a==='agv'){agView=b.getAttribute('data-v');render()}
     else if(a==='agpasso'){var dd2=new Date(agSel+'T00:00:00');dd2.setDate(dd2.getDate()+(+b.getAttribute('data-n'))*(agView==='semana'?7:1));agSel=iso(dd2);agMes=agSel.slice(0,7);render()}
@@ -977,7 +979,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
     else if(k==='post'){if(t){state.posts.push({id:uid(),title:t,format:g('f'),status:'ideia',date:'',note:''});save();render()}}
     else if(k==='salario'){state.salary=num(g('r'));save();render();toast('Valor fixo salvo')}
     else if(k==='extra'){if(t&&num(g('v'))>0&&g('d')){state.extras.push({id:uid(),title:t,amount:num(g('v')),date:g('d')});save();render();toast('Entrada adicionada')}}
-    else if(k==='cartao'){var dv=parseInt(g('v'),10),df=parseInt(g('f'),10)||0;if(t&&dv>=1&&dv<=31&&df>=0&&df<=31){state.cards.push({id:uid(),name:t,due:dv,close:df});save();render();toast('Cartão adicionado')}else toast('Coloque o nome e o dia do vencimento (1 a 31)')}
+    else if(k==='cartao'){var dv=parseInt(g('v'),10),df=parseInt(g('f'),10)||0;if(t&&dv>=1&&dv<=31&&df>=0&&df<=31){state.cards.push({id:uid(),name:t,due:dv,close:df});cardForm=false;save();render();toast('Cartão adicionado')}else toast('Coloque o nome e o dia do vencimento (1 a 31)')}
     else if(k==='gasto'){if(t&&num(g('v'))>0&&g('d')){var cr=g('p')==='Crédito';state.expenses.push({id:uid(),title:t,amount:num(g('v')),cat:g('c'),pay:g('p'),date:g('d'),card:cr?g('cd'):'',parc:cr?Math.max(1,Math.min(48,parseInt(g('np'),10)||1)):1});save();render();toast('Gasto adicionado')}}
     else if(k==='wish'){if(t){state.wish.push({id:uid(),title:t,price:num(g('v')),cat:(g('c')==='__outra'?(g('co').trim()||'Outra'):g('c')),link:normLink(g('l')),got:false});save();render()}}
    }catch(err){toast('Erro: '+(err&&err.message||err))}
