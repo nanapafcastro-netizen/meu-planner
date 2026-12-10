@@ -723,7 +723,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
       if(f.pago)st='paga ✓';
       else{var d=diasAte(f.venc);st=d<0?'venceu há '+(-d)+' dia'+(d===-1?'':'s'):d===0?'vence hoje':d===1?'vence amanhã':'vence '+fmt(f.venc)+' · faltam '+d+' dias';cls=d<=3?' rr':''}
     }
-    var h='<div class="item"><div class="t"><b>'+esc(f.nome)+'</b><div class="meta'+cls+'">'+(f.total>0?esc(st):'sem compras neste mês')+'</div></div><b>'+brl(f.total)+'</b>';
+    var h='<div class="item"><div class="t"><b>'+esc(f.nome)+'</b><div class="meta'+cls+'">'+(f.total>0?(f.c?esc(st):'compras no crédito sem cartão escolhido. Escolha o cartão em cada gasto, em "Gastos do mês"'):'sem compras neste mês')+'</div></div><b>'+brl(f.total)+'</b>';
     if(f.c&&f.total>0){
       h+='<button class="status" data-act="paga" data-k="'+esc(f.key)+'">'+(f.pago?'desfazer':'marcar paga')+'</button>';
       if(!f.pago)h+='<a class="lnk" style="white-space:nowrap" href="'+esc(linkDia('Vence a fatura '+f.nome+' ('+brl(f.total)+')',f.venc,'Fatura de '+nomeYM(f.inv)))+'" target="_blank" rel="noopener noreferrer">lembrete ↗</a>';
@@ -740,7 +740,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
     return out;
   }
 
-  function cardFormHTML(){return '<form class="novo" data-form="cartao"><input class="grande" name="t" placeholder="Nome do cartão. Ex.: Nubank" autocomplete="off"><label class="meta">vence dia <input type="number" name="v" min="1" max="31" style="width:80px"></label><label class="meta">fecha dia <input type="number" name="f" min="1" max="31" placeholder="opcional" style="width:90px"></label><button class="btn">Adicionar</button></form><p class="meta" style="margin-top:8px">O fechamento define em qual fatura cada compra cai. Se você não souber, o app estima 7 dias antes do vencimento. Não coloque o número do cartão.</p>'}
+  function cardFormHTML(){return '<form class="novo" data-form="cartao"><input class="grande" name="t" placeholder="Nome do cartão. Ex.: Nubank" autocomplete="off"><label class="meta">vence dia <input type="number" name="v" min="1" max="31" style="width:80px"></label><label class="meta">fecha dia <input type="number" name="f" min="1" max="31" placeholder="opcional" style="width:90px"></label><button class="btn">Adicionar</button></form><p class="meta" style="margin-top:8px">O fechamento define em qual fatura cada compra cai. Se você não souber, o app estima 7 dias antes do vencimento.</p>'}
   function telaFinancas(){
     var ls=lancs(mes),gasto=soma(ls),entrou=entrouMes(mes),sobra=entrou-gasto;
     var credito=soma(ls.filter(function(x){return x.e.pay==='Crédito'}));
@@ -767,7 +767,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
 
     /* novo gasto */
     h+='<section class="bloco"><h2>Novo gasto</h2><form class="novo" data-form="gasto"><input class="grande" name="t" placeholder="O que foi? Ex.: Almoço" autocomplete="off"><input name="v" inputmode="decimal" placeholder="Valor total" style="width:120px"><select name="c">'+opts(CATS.map(function(c){return c[0]}))+'</select><select name="p">'+opts(['Crédito','Débito','Pix','Dinheiro'])+'</select>'+
-      '<span class="cr" style="display:flex;gap:10px;flex-wrap:wrap"><select name="cd"><option value="">Cartão…</option>'+state.cards.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join('')+'</select><label class="meta">parcelas <input type="number" name="np" min="1" max="48" value="1" style="width:80px"></label></span>'+
+      '<span class="cr" style="display:flex;gap:10px;flex-wrap:wrap"><select name="cd"><option value="">Cartão…</option>'+state.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+(state.cards.length===1?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select><label class="meta">parcelas <input type="number" name="np" min="1" max="48" value="1" style="width:80px"></label></span>'+
       '<input type="date" name="d" value="'+(hoje().slice(0,7)===mes?hoje():mes+'-01')+'"><button class="btn">Adicionar</button></form></section>';
 
     /* resumo do mês */
@@ -789,7 +789,8 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
     ls.forEach(function(x){
       var e=x.e,p=x.p,c=cartao(e.card);
       var info=esc(e.cat)+' · '+esc(e.pay)+(e.pay==='Crédito'&&p.n>1?' · parcela '+p.k+'/'+p.n:'')+(e.pay==='Crédito'&&c?' · '+esc(c.name):'')+' · '+fmt(e.date);
-      h+='<div class="item"><div class="t">'+esc(e.title)+'<div class="meta">'+info+'</div></div><b>'+brl(p.valor)+'</b><button class="x" data-act="del" data-id="'+esc(e.id)+'" title="'+(p.n>1?'Apaga a compra inteira, com todas as parcelas':'Apagar')+'" aria-label="Apagar">×</button></div>';
+      var semc=(e.pay==='Crédito'&&!c)?'<div><select data-setcard="'+esc(e.id)+'" aria-label="Escolher o cartão"><option value="">'+(state.cards.length?'Qual cartão?':'Cadastre um cartão primeiro')+'</option>'+state.cards.map(function(k){return '<option value="'+esc(k.id)+'">'+esc(k.name)+'</option>'}).join('')+'</select></div>':'';
+      h+='<div class="item"><div class="t">'+esc(e.title)+'<div class="meta">'+info+'</div>'+semc+'</div><b>'+brl(p.valor)+'</b><button class="x" data-act="del" data-id="'+esc(e.id)+'" title="'+(p.n>1?'Apaga a compra inteira, com todas as parcelas':'Apagar')+'" aria-label="Apagar">×</button></div>';
     });
     h+='</section>';
 
@@ -914,6 +915,7 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
   var M=document.getElementById('main');
   M.addEventListener('change',function(e){var el=e.target;if(el.name==='p'&&el.form&&el.form.getAttribute('data-form')==='gasto'){el.form.querySelector('.cr').style.display=el.value==='Crédito'?'flex':'none'}if(el.name==='c'&&el.form&&el.form.getAttribute('data-form')==='wish'){var co=el.form.elements['co'];co.style.display=el.value==='__outra'?'':'none';if(el.value==='__outra')co.focus()}if(el.name==='tp'&&el.form){var mw=el.form.querySelector('[name=mw]');if(mw)mw.style.display=el.value==='semana'?'':'none'}if(el.name==='rec'&&el.form){var al=el.form.querySelector('[name=atel]');if(al)al.style.display=el.value?'':'none';var rc=el.form.querySelector('[name=rcust]');if(rc)rc.style.display=el.value==='custom'?'':'none'}if(el.name==='k'&&el.form&&el.form.getAttribute('data-form')==='evt'){el.form.elements['s'].style.display=(el.value==='prova'||el.value==='entrega')?'':'none';var o=el.value==='__outra';el.form.elements['ko'].style.display=o?'':'none';el.form.elements['kc'].style.display=o?'':'none';if(o)el.form.elements['ko'].focus()}});
   M.addEventListener('change',function(e){if(e.target.id==='arq'&&e.target.files[0])restaurar(e.target.files[0])});
+  M.addEventListener('change',function(e){var el=e.target,id=el.getAttribute&&el.getAttribute('data-setcard');if(!id||!el.value)return;state.expenses.forEach(function(x){if(x.id===id)x.card=el.value});save();render();toast('Cartão definido')});
   M.addEventListener('click',function(e){
     var go=e.target.closest('[data-go]');if(go){view=go.getAttribute('data-go');if(view==='hoje'){view='agenda';agView='dia';agSel=hoje();agMes=agSel.slice(0,7)}else if(view==='agenda'){agView='dia';agSel=hoje();agMes=agSel.slice(0,7)}render();window.scrollTo(0,0);return}
     var b=e.target.closest('[data-act]');if(!b)return;
