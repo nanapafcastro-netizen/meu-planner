@@ -723,10 +723,11 @@ button,a,input,select{-webkit-tap-highlight-color:transparent}
       if(f.pago)st='paga ✓';
       else{var d=diasAte(f.venc);st=d<0?'venceu há '+(-d)+' dia'+(d===-1?'':'s'):d===0?'vence hoje':d===1?'vence amanhã':'vence '+fmt(f.venc)+' · faltam '+d+' dias';cls=d<=3?' rr':''}
     }
-    var h='<div class="item"><div class="t"><b>'+esc(f.nome)+'</b><div class="meta'+cls+'">'+(f.total>0?(f.c?esc(st):'compras no crédito sem cartão escolhido. Escolha o cartão em cada gasto, em "Gastos do mês"'):'sem compras neste mês')+'</div></div><b>'+brl(f.total)+'</b>';
+    var h='<div class="item" style="flex-wrap:wrap"><div class="t" style="flex:1;min-width:140px"><b>'+esc(f.nome)+'</b><div class="meta'+cls+'">'+(f.total>0?(f.c?esc(st):'compras no crédito sem cartão escolhido. Escolha o cartão em cada gasto, em "Gastos do mês"'):'sem compras neste mês')+'</div></div><b>'+brl(f.total)+'</b>';
     if(f.c&&f.total>0){
-      h+='<button class="status" data-act="paga" data-k="'+esc(f.key)+'">'+(f.pago?'desfazer':'marcar paga')+'</button>';
+      h+='<div style="flex-basis:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="chk" data-act="paga" data-k="'+esc(f.key)+'" aria-label="'+(f.pago?'Fatura paga. Toque para desfazer':'Marcar fatura como paga')+'"'+(f.pago?' style="background:var(--ok);border-color:var(--ok);color:#fff"':'')+'>'+(f.pago?'✓':'')+'</button><span class="meta">'+(f.pago?'Fatura paga':'Já paguei esta fatura')+'</span>';
       if(!f.pago)h+='<a class="lnk" style="white-space:nowrap" href="'+esc(linkDia('Vence a fatura '+f.nome+' ('+brl(f.total)+')',f.venc,'Fatura de '+nomeYM(f.inv)))+'" target="_blank" rel="noopener noreferrer">lembrete ↗</a>';
+      h+='</div>';
     }
     return h+'</div>';
   }
